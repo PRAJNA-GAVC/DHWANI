@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Dhwani by Prajna — Live Audio Party</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ivory:#FAF8F3;--white:#FFFFFF;--ink:#141413;--mute:#7A746A;
+  --gold:#A67C2E;--gold2:#C59B48;--goldtx:#85601C;
+  --line:rgba(166,124,46,.28);--line-soft:rgba(166,124,46,.16);
+  --glass:rgba(255,255,255,.62);--inset:rgba(250,248,243,.78);
+  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --ok:#4C8A5B;--err:#B3402F;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+body{min-height:100dvh;display:flex;flex-direction:column;font-family:var(--sans);color:var(--ink);
+  -webkit-font-smoothing:antialiased;background-color:var(--ivory);
+  background-image:radial-gradient(60% 45% at 12% 0%,rgba(197,155,72,.20),transparent 70%),
+    radial-gradient(55% 40% at 100% 18%,rgba(255,255,255,.95),transparent 70%),
+    radial-gradient(60% 45% at 85% 100%,rgba(197,155,72,.16),transparent 70%);
+  background-attachment:fixed;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.hidden{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Glass surfaces */
+.glass{background:var(--glass);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--line);border-radius:28px;
+  box-shadow:0 22px 44px -22px rgba(90,64,16,.22),0 2px 10px rgba(90,64,16,.04),inset 0 1px 0 rgba(255,255,255,.95)}
+.inset{background:var(--inset);border:1px solid var(--line-soft);border-radius:18px}
+
+/* Header */
+header{position:sticky;top:0;z-index:30;background:rgba(250,248,243,.72);backdrop-filter:blur(24px) saturate(180%);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid var(--line-soft)}
+.bar{max-width:640px;margin:0 auto;padding:0 clamp(14px,4vw,24px);height:60px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand h1{margin:0;font:600 clamp(1.5rem,5vw,1.8rem)/1 var(--serif);letter-spacing:.01em}
+.brand span{font-size:.75rem;color:var(--mute);white-space:nowrap}
+.brand span b{color:var(--goldtx);font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.8);
+  border:1px solid var(--line);font-size:.78rem;font-weight:500;white-space:nowrap;min-width:0}
+.pill span:last-child{overflow:hidden;text-overflow:ellipsis}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none}
+.dot.amber{background:var(--gold2);animation:pulse 1.2s infinite}.dot.gold{background:var(--gold)}.dot.red{background:var(--err)}
+@keyframes pulse{50%{opacity:.35}}
+
+main{flex:1;width:100%;max-width:640px;margin:0 auto;padding:clamp(16px,4vw,32px) clamp(14px,4vw,24px);display:flex;flex-direction:column;justify-content:center}
+.stack{display:grid;gap:16px}
+
+/* Lobby */
+.hero{text-align:center;margin:0 auto 22px;max-width:30rem}
+.hero h2{margin:0;font:600 clamp(2.1rem,8vw,3.1rem)/1.05 var(--serif);letter-spacing:-.005em}
+.hero p{margin:12px 0 0;color:var(--mute);font-size:.92rem;line-height:1.55}
+.card{padding:clamp(18px,5vw,28px)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-bottom:20px}
+.tabs button{min-height:44px;border:0;border-radius:14px;background:transparent;color:var(--mute);font-weight:600;font-size:.9rem;transition:.2s}
+.tabs button.on{background:var(--white);color:var(--ink);box-shadow:0 1px 6px rgba(90,64,16,.14),0 0 0 1px var(--line-soft)}
+form{display:grid;gap:15px}
+label.f{display:grid;gap:6px;font-size:.8rem;font-weight:600;color:var(--mute)}
+label.f small{font-weight:400}
+input[type=text],input[type=password]{width:100%;min-height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--line);
+  background:rgba(255,255,255,.88);font-size:16px;color:var(--ink);transition:.2s}
+input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 4px rgba(197,155,72,.2);background:#fff}
+::placeholder{color:#B1AA9C}
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px}
+.row b{display:block;font-size:.88rem}.row small{display:block;color:var(--mute);font-size:.76rem;margin-top:2px;line-height:1.4}
+.btn{min-height:52px;border-radius:16px;border:1px solid var(--gold);background:linear-gradient(180deg,#26241F,var(--ink));color:#FBF3DF;
+  font-weight:600;font-size:.95rem;display:flex;align-items:center;justify-content:center;gap:9px;transition:.2s;
+  box-shadow:0 10px 22px -10px rgba(20,20,19,.55),0 0 0 3px rgba(197,155,72,.12),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn:hover{box-shadow:0 12px 26px -10px rgba(20,20,19,.6),0 0 0 4px rgba(197,155,72,.22),inset 0 1px 0 rgba(255,255,255,.12)}
+.btn:active{transform:scale(.985)}.btn:disabled{opacity:.6;pointer-events:none}
+.btn.ghost{background:rgba(255,255,255,.85);color:var(--goldtx);box-shadow:0 1px 4px rgba(90,64,16,.08)}
+.err{display:flex;gap:8px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:rgba(179,64,47,.07);
+  border:1px solid rgba(179,64,47,.25);color:var(--err);font-size:.82rem;line-height:1.4}
+
+/* Switch */
+.sw{position:relative;flex:none;width:50px;height:30px;display:inline-block}
+.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#D9D3C5;transition:.25s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.22);transition:.25s}
+.sw input:checked+i{background:linear-gradient(135deg,var(--gold2),var(--gold))}
+.sw input:checked+i::after{transform:translateX(20px)}
+.sw input:focus-visible+i{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Room */
+.room-head{padding:16px 18px;display:grid;gap:12px}
+.rh-top{display:flex;align-items:center;gap:12px}
+.iconbtn{width:44px;height:44px;flex:none;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.85);display:grid;place-items:center;transition:.2s}
+.iconbtn:hover{background:#fff}.iconbtn:active{transform:scale(.95)}
+.iconbtn:disabled{opacity:.35;pointer-events:none}
+.rh-name{min-width:0;flex:1}
+.rh-name h2{margin:0;font:600 clamp(1.35rem,5vw,1.7rem)/1.1 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{font-size:.72rem;font-weight:600;padding:3px 10px;border-radius:99px;background:rgba(197,155,72,.16);color:var(--goldtx)}
+.pass{display:inline-flex;gap:6px;align-items:center;padding:5px 11px;font-size:.76rem;color:var(--mute)}
+.pass b{font-family:ui-monospace,Menlo,monospace;color:var(--ink);font-weight:600}
+.chipbtn{min-height:34px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.85);color:var(--goldtx);font-size:.76rem;font-weight:600}
+.unlock{padding:16px 18px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:var(--gold2);background:rgba(255,248,230,.75)}
+.unlock p{margin:0;font-size:.82rem;color:var(--mute);line-height:1.4}.unlock p b{display:block;color:var(--ink);font-size:.92rem}
+.unlock .btn{min-height:46px;padding:0 18px;flex:1 1 180px}
+
+.player{padding:clamp(18px,5vw,30px);display:grid;gap:22px}
+.mode{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.modepill{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(197,155,72,.14);color:var(--goldtx)}
+.modepill.lock{background:rgba(20,20,19,.07);color:var(--ink)}
+.np{display:flex;align-items:center;gap:clamp(16px,4vw,24px)}
+.art{position:relative;width:clamp(104px,28vw,132px);aspect-ratio:1;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 32% 28%,#fff,#F3ECDA 62%,#E9DDBF);
+  box-shadow:0 0 0 1px var(--line),0 0 0 7px rgba(197,155,72,.1),0 20px 36px -16px rgba(90,64,16,.4),inset 0 2px 6px rgba(255,255,255,.9)}
+.art::before{content:"";position:absolute;inset:9px;border-radius:50%;border:1px solid var(--line)}
+.art::after{content:"";position:absolute;inset:22px;border-radius:50%;border:1px solid var(--line-soft)}
+.art.live{box-shadow:0 0 0 1px var(--gold2),0 0 0 8px rgba(197,155,72,.18),0 0 34px rgba(197,155,72,.35),0 20px 36px -16px rgba(90,64,16,.4)}
+.eq{display:flex;align-items:flex-end;gap:5px;height:38px;z-index:1}
+.eq i{width:5px;height:100%;border-radius:9px;background:linear-gradient(180deg,var(--gold2),var(--gold));transform-origin:bottom;transform:scaleY(.2)}
+.live .eq i{animation:eq .8s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:.2s!important}.eq i:nth-child(3){animation-delay:.1s!important}
+.eq i:nth-child(4){animation-delay:.32s!important}.eq i:nth-child(5){animation-delay:.16s!important}
+@keyframes eq{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.meta{min-width:0;flex:1;display:grid;gap:6px}
+.meta .dj{font-size:.78rem;color:var(--goldtx);font-weight:600}
+.meta h3{margin:0;font:600 clamp(1.45rem,5.2vw,1.9rem)/1.12 var(--serif);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.meta p{margin:0;font-size:.82rem;color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(90deg,var(--gold2) var(--p,0%),rgba(20,20,19,.1) var(--p,0%))}
+input[type=range]::-moz-range-track{height:5px;border-radius:9px;background:rgba(20,20,19,.1)}
+input[type=range]::-moz-range-progress{height:5px;border-radius:9px;background:var(--gold2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:#fff;border:1px solid var(--gold);box-shadow:0 2px 7px rgba(90,64,16,.3)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:1px solid var(--gold)}
+input[type=range]:disabled{opacity:.45;cursor:not-allowed}
+.times{display:flex;justify-content:space-between;font-size:.74rem;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:-4px}
+.ctl{display:flex;align-items:center;justify-content:center;gap:clamp(18px,6vw,32px)}
+.round{width:52px;height:52px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.85);display:grid;place-items:center;transition:.15s;font-size:.7rem;font-weight:700;color:var(--ink)}
+.round:active{transform:scale(.93)}.round:disabled{opacity:.35;pointer-events:none}
+.play{width:70px;height:70px;border-radius:50%;border:1px solid var(--gold);background:linear-gradient(180deg,#26241F,var(--ink));color:#FBF3DF;display:grid;place-items:center;
+  box-shadow:0 14px 26px -10px rgba(20,20,19,.6),0 0 0 5px rgba(197,155,72,.16),inset 0 1px 0 rgba(255,255,255,.14);transition:.15s}
+.play:active{transform:scale(.94)}.play:disabled{opacity:.4;pointer-events:none}
+.vol{display:flex;align-items:center;gap:12px;color:var(--mute)}
+.pick{border:1px dashed var(--gold);background:rgba(255,255,255,.7);color:var(--goldtx);min-height:56px}
+.note{margin:10px 0 0;text-align:center;font-size:.78rem;color:var(--mute)}
+
+/* Toasts */
+#toasts{position:fixed;top:calc(70px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:calc(100% - 32px);max-width:380px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:99px;background:rgba(255,255,255,.92);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);font-size:.82rem;font-weight:500;
+  box-shadow:0 12px 28px -10px rgba(90,64,16,.3);animation:tin .3s ease both}
+.toast.out{opacity:0;transform:translateY(-8px);transition:.3s}
+@keyframes tin{from{opacity:0;transform:translateY(-8px)}}
+
+@media(max-width:460px){.np{flex-direction:column;text-align:center}.brand span{display:none}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toasts" aria-live="polite"></div>
+<audio id="local-audio" preload="metadata"></audio>
+<audio id="remote-audio" autoplay playsinline></audio>
+<input id="file-input" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" class="hidden" />
+
+<header>
+  <div class="bar">
+    <div class="brand"><h1>Dhwani</h1><span>a project by <b>Prajna</b></span></div>
+    <div class="pill"><span id="c-dot" class="dot"></span><span id="c-text">Ready</span></div>
+  </div>
+</header>
+
+<!-- LOBBY -->
+<main id="lobby">
+  <div class="hero">
+    <h2>Listen together, in sync.</h2>
+    <p>Start a private party or join one with its name and password. Everyone can pick songs from their own phone or laptop and play them for the whole room.</p>
+  </div>
+  <div class="glass card">
+    <div class="tabs inset" role="tablist">
+      <button id="tab-create" class="on" type="button" role="tab" onclick="setMode('create')">Create party</button>
+      <button id="tab-join" type="button" role="tab" onclick="setMode('join')">Join party</button>
+    </div>
+
+    <form id="f-create" onsubmit="createParty(event)">
+      <label class="f">Party name<input id="c-name" type="text" required maxlength="32" placeholder="Late night chill" autocomplete="off" /></label>
+      <label class="f">Room password<input id="c-pass" type="text" required maxlength="24" placeholder="Choose a password for friends" autocomplete="off" /></label>
+      <div class="inset row">
+        <div><b>Shared DJ mode</b><small>Everyone in the room can pick and play songs.</small></div>
+        <label class="sw"><input id="c-shared" type="checkbox" checked aria-label="Shared DJ mode" /><i></i></label>
+      </div>
+      <button class="btn" type="submit">Start live party</button>
+    </form>
+
+    <form id="f-join" class="hidden" onsubmit="joinParty(event)">
+      <label class="f">Your name <small>(optional)</small><input id="j-guest" type="text" maxlength="20" placeholder="Aarav" autocomplete="nickname" /></label>
+      <label class="f">Party name<input id="j-name" type="text" required maxlength="32" placeholder="The host's party name" autocomplete="off" /></label>
+      <label class="f">Room password<input id="j-pass" type="password" required maxlength="24" placeholder="Room password" autocomplete="off" /></label>
+      <div id="j-err" class="err hidden" role="alert"></div>
+      <button id="j-btn" class="btn" type="submit">Join and listen live</button>
+    </form>
+  </div>
+</main>
+
+<!-- ROOM -->
+<main id="room" class="hidden">
+  <div class="stack">
+    <section class="glass room-head">
+      <div class="rh-top">
+        <button class="iconbtn" type="button" onclick="leaveParty()" aria-label="Leave party">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="rh-name"><h2 id="r-name">Party</h2></div>
+        <div class="pill"><span class="dot gold"></span><span id="r-count">1 online</span></div>
+      </div>
+      <div class="tags">
+        <span id="r-role" class="tag">Host</span>
+        <span class="inset pass">Password <b id="r-pass"></b></span>
+        <button class="chipbtn" type="button" onclick="copyInvite()">Copy invite</button>
+      </div>
+    </section>
+
+    <section id="unlock" class="glass unlock hidden">
+      <p><b>Live audio is ready</b>Your browser needs a tap before it plays sound.</p>
+      <button class="btn" type="button" onclick="unlockAudio()">Tap to listen live</button>
+    </section>
+
+    <section class="glass player">
+      <div class="mode">
+        <span id="mode-pill" class="modepill">Shared DJ mode · everyone can play</span>
+        <label id="host-toggle" class="sw" title="Shared DJ mode"><input id="live-shared" type="checkbox" checked onchange="toggleShared(this.checked)" aria-label="Shared DJ mode" /><i></i></label>
+      </div>
+
+      <div class="np">
+        <div id="art" class="art"><div class="eq"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <div class="meta">
+          <span id="t-dj" class="dj">No DJ yet</span>
+          <h3 id="t-title">Pick a song to start</h3>
+          <p id="t-sub">Choose an audio file from your device.</p>
+        </div>
+      </div>
+
+      <div>
+        <input id="scrub" type="range" min="0" max="100" value="0" step="0.1" disabled aria-label="Song progress" oninput="onSeek(this.value)" />
+        <div class="times"><span id="t-cur">0:00</span><span id="t-tot">0:00</span></div>
+      </div>
+
+      <div class="ctl">
+        <button id="b-back" class="round" type="button" disabled onclick="skip(-10)" aria-label="Back 10 seconds">−10</button>
+        <button id="b-play" class="play" type="button" disabled onclick="togglePlay()" aria-label="Play or pause">
+          <svg id="i-play" width="28" height="28" fill="currentColor" viewBox="0 0 24 24" style="transform:translateX(2px)"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="i-pause" class="hidden" width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <button id="b-fwd" class="round" type="button" disabled onclick="skip(10)" aria-label="Forward 10 seconds">+10</button>
+      </div>
+
+      <div class="vol">
+        <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M7 9v6h4l5 5V4l-5 5z"/></svg>
+        <input id="vol" type="range" min="0" max="1" step="0.02" value="0.9" aria-label="Volume" oninput="setVolume(this.value)" />
+      </div>
+
+      <div>
+        <button id="b-pick" class="btn pick" type="button" style="width:100%" onclick="pickFile()"><span id="pick-label">Choose a song from this device</span></button>
+        <p id="locked-note" class="note hidden">Host-only control is on. Only the host can change songs.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+/* ===================== STATE ===================== */
+const S = {
+  role: 'host',            // 'host' | 'guest'
+  myId: 'host',            // 'host' or this guest's peer id (used to tag who is DJing)
+  roomName: '', roomPass: '', userName: 'Host',
+  sharedDj: true,
+  peer: null, hostConn: null,
+  guestConns: new Map(), calls: new Map(),
+  relayStream: null, objectUrl: null,
+  upCall: null, inCalls: new Map(), lastNeed: 0, dead: 0,
+  localSource: false,      // true if THIS device owns the current file
+  lastSync: 0,
+  track: { title:'', playedBy:'', dj:'', isPlaying:false, currentTime:0, duration:0 }
+};
+const PEER_OPTS = { config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }
+] } };
+const $ = id => document.getElementById(id);
+const localAudio = $('local-audio'), remoteAudio = $('remote-audio');
+$('file-input').addEventListener('change', onFileChosen);
+
+/* ===================== UTILITIES ===================== */
+function buildHostPeerId(name, pass) {
+  const c = s => s.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `dhwani-prajna-${c(name)}-${c(pass)}`;
+}
+function fmt(sec) {
+  if (!isFinite(sec) || sec < 0) return '0:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${m}:${s < 10 ? '0' : ''}${s}`;
+}
+function toast(msg, type = 'info') {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  const d = document.createElement('span');
+  d.className = 'dot' + (type === 'error' ? ' red' : type === 'success' ? '' : ' gold');
+  const t = document.createElement('span');
+  t.textContent = msg;
+  el.append(d, t);
+  $('toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 320); }, 3200);
+}
+function setStatus(label, kind = '') {
+  $('c-dot').className = 'dot ' + kind;
+  $('c-text').textContent = label;
+}
+function setBtn(btn, text, disabled) { btn.textContent = text; btn.disabled = disabled; }
+
+/* ===================== LOBBY ===================== */
+function setMode(mode) {
+  const create = mode === 'create';
+  $('f-create').classList.toggle('hidden', !create);
+  $('f-join').classList.toggle('hidden', create);
+  $('tab-create').classList.toggle('on', create);
+  $('tab-join').classList.toggle('on', !create);
+  $('j-err').classList.add('hidden');
+}
+
+function createParty(e) {
+  e.preventDefault();
+  const name = $('c-name').value.trim(), pass = $('c-pass').value.trim();
+  if (!name || !pass) return;
+  Object.assign(S, { role: 'host', myId: 'host', roomName: name, roomPass: pass, userName: 'Host', sharedDj: $('c-shared').checked });
+  $('live-shared').checked = S.sharedDj;
+  enterRoom();
+  initHost();
+}
+
+function joinParty(e) {
+  e.preventDefault();
+  const guestName = $('j-guest').value.trim() || 'Guest';
+  const name = $('j-name').value.trim(), pass = $('j-pass').value.trim();
+  const btn = $('j-btn'), errBox = $('j-err');
+  const fail = msg => {
+    setBtn(btn, 'Join and listen live', false);
+    errBox.textContent = msg; errBox.classList.remove('hidden');
+    setStatus('Ready');
+  };
+  errBox.classList.add('hidden');
+  setBtn(btn, 'Connecting to party…', true);
+  setStatus('Connecting…', 'amber');
+
+  const hostId = buildHostPeerId(name, pass);
+  try {
+    if (S.peer) S.peer.destroy();
+    const peer = new Peer(undefined, PEER_OPTS);
+    S.peer = peer;
+
+    peer.on('open', id => {
+      const conn = peer.connect(hostId, { reliable: true, metadata: { guestName } });
+      const timer = setTimeout(() => {
+        if (!conn.open) fail('No party found. Check the party name and password, and make sure the host has started it.');
+      }, 8000);
+
+      conn.on('open', () => {
+        clearTimeout(timer);
+        Object.assign(S, { role: 'guest', myId: id, roomName: name, roomPass: pass, userName: guestName, hostConn: conn });
+        setBtn(btn, 'Join and listen live', false);
+        enterRoom();
+        setupGuestChannel(conn);
+        setStatus('Connected live', 'gold');
+        toast(`Joined “${name}”`, 'success');
+      });
+      conn.on('error', () => { clearTimeout(timer); fail('Connection refused. Check the party name and password.'); });
+    });
+
+    // Live audio from the host (the host's own track, or a guest DJ relayed by the host)
+    peer.on('call', call => {
+      call.answer(); lowLatency(call);
+      call.on('stream', stream => {
+        if (S.localSource) return;
+        remoteAudio.srcObject = stream;
+        playRemote();
+      });
+    });
+
+    peer.on('error', err => {
+      if (S.hostConn && S.hostConn.open) return;
+      fail(err.type === 'peer-unavailable' ? 'No active party matches that name and password.' : 'Network error. Check your connection and try again.');
+    });
+  } catch (_) { fail('Could not start the connection. Please try again.'); }
+}
+
+/* ===================== HOST NETWORK ===================== */
+function initHost() {
+  setStatus('Starting room…', 'amber');
+  try {
+    if (S.peer) S.peer.destroy();
+    const peer = new Peer(buildHostPeerId(S.roomName, S.roomPass), PEER_OPTS);
+    S.peer = peer;
+
+    peer.on('open', () => { setStatus('Hosting live', 'gold'); toast(`“${S.roomName}” is live`, 'success'); });
+
+    peer.on('connection', conn => {
+      conn.on('open', () => {
+        S.guestConns.set(conn.peer, conn);
+        updateCount();
+        conn.send({ type: 'ROOM_SYNC', sharedDjMode: S.sharedDj, track: S.track, listenerCount: S.guestConns.size + 1 });
+        broadcast({ type: 'LISTENER_COUNT', listenerCount: S.guestConns.size + 1 });
+
+        const stream = activeStream();
+        if (stream && S.track.isPlaying) callGuest(conn.peer, stream);
+        toast(`${conn.metadata?.guestName || 'A friend'} joined the party`);
+      });
+
+      conn.on('data', msg => {
+        if (!msg || !msg.type) return;
+        if (msg.type === 'NEED_SYNC') { conn.send({ type: 'ROOM_SYNC', sharedDjMode: S.sharedDj, track: S.track, listenerCount: S.guestConns.size + 1 }); return; }
+        if (msg.type === 'NEED_STREAM') { resendStreamTo(conn.peer); return; }
+        if (!S.sharedDj) return;
+        if (msg.type === 'GUEST_TRACK_UPDATE') {
+          if (!localAudio.paused) localAudio.pause();
+          S.localSource = false;
+          S.track = { ...msg.track };
+          refreshPlayer();
+          broadcast({ type: 'ROOM_SYNC', sharedDjMode: S.sharedDj, track: S.track, listenerCount: S.guestConns.size + 1 }, conn.peer);
+        }
+        if (msg.type === 'GUEST_PLAYBACK_SYNC') {
+          S.track = { ...S.track, ...msg.patch };
+          applyPatchToLocal(msg.patch);
+          refreshPlayer();
+          broadcast({ type: 'PLAYBACK_PATCH', patch: msg.patch }, conn.peer);
+        }
+      });
+
+      conn.on('close', () => {
+        S.guestConns.delete(conn.peer);
+        const c = S.calls.get(conn.peer); if (c) c.close();
+        S.calls.delete(conn.peer);
+        updateCount();
+        broadcast({ type: 'LISTENER_COUNT', listenerCount: S.guestConns.size + 1 });
+      });
+    });
+
+    // A guest DJ is streaming → play it here and relay to every other guest
+    peer.on('call', call => {
+      const prev = S.inCalls.get(call.peer); if (prev && prev !== call) prev.close();
+      S.inCalls.set(call.peer, call);
+      call.answer(); lowLatency(call);
+      call.on('stream', stream => {
+        if (!S.sharedDj) return;
+        if (S.track.dj !== call.peer) { const gc = S.guestConns.get(call.peer); if (gc && gc.open) gc.send({ type: 'NEED_TRACK' }); }
+        S.relayStream = stream;
+        S.localSource = false;
+        remoteAudio.srcObject = stream;
+        playRemote();
+        S.guestConns.forEach((_, id) => { if (id !== call.peer) callGuest(id, stream); });
+      });
+    });
+
+    peer.on('error', err => {
+      if (err.type === 'unavailable-id') {
+        toast('A party with that name and password is already live. Join it, or pick a different name.', 'error');
+        leaveParty();
+      } else if (err.type !== 'peer-unavailable') {
+        setStatus('Connection issue', 'red');
+      }
+    });
+  } catch (_) { setStatus('Offline', 'red'); }
+}
+
+function setupGuestChannel(conn) {
+  conn.on('data', msg => {
+    if (!msg || !msg.type) return;
+    if (msg.type === 'ROOM_SYNC') {
+      S.sharedDj = msg.sharedDjMode;
+      if (msg.listenerCount) $('r-count').textContent = `${msg.listenerCount} online`;
+      if (msg.track && msg.track.title) {
+        if (msg.track.dj !== S.myId && S.localSource) { localAudio.pause(); S.localSource = false; }
+        S.track = { ...msg.track };
+      }
+      refreshPermissions(); refreshPlayer();
+    }
+    if (msg.type === 'PLAYBACK_PATCH') {
+      S.track = { ...S.track, ...msg.patch };
+      applyPatchToLocal(msg.patch);
+      refreshPlayer();
+    }
+    if (msg.type === 'PERMISSION_UPDATE') {
+      S.sharedDj = msg.sharedDjMode;
+      refreshPermissions(); refreshPlayer();
+      toast(msg.sharedDjMode ? 'Host turned on shared DJ mode' : 'Host turned on host-only control');
+    }
+    if (msg.type === 'LISTENER_COUNT') $('r-count').textContent = `${msg.listenerCount} online`;
+    if (msg.type === 'NEED_TRACK' && S.localSource) conn.send({ type: 'GUEST_TRACK_UPDATE', track: S.track });
+    if (msg.type === 'RESEND_STREAM' && S.localSource) sendStreamToHost();
+  });
+  conn.on('close', () => { toast('The host ended the party', 'error'); leaveParty(); });
+}
+
+function broadcast(payload, exceptId = null) {
+  S.guestConns.forEach((c, id) => { if (c.open && id !== exceptId) c.send(payload); });
+}
+function captureLocal() {
+  if (typeof localAudio.captureStream === 'function') return localAudio.captureStream();
+  if (typeof localAudio.mozCaptureStream === 'function') return localAudio.mozCaptureStream();
+  return null;
+}
+function activeStream() { return S.localSource ? captureLocal() : S.relayStream; }
+function resendStreamTo(id) {
+  const s = activeStream();
+  if (s) return callGuest(id, s);
+  const dj = S.guestConns.get(S.track.dj);
+  if (dj && dj.open) dj.send({ type: 'RESEND_STREAM' });
+}
+function sendStreamToHost() {
+  const stream = captureLocal();
+  if (!stream || !S.peer) return;
+  try { if (S.upCall) S.upCall.close(); S.upCall = S.peer.call(buildHostPeerId(S.roomName, S.roomPass), stream); } catch (_) {}
+}
+function lowLatency(call) {
+  call.on('stream', () => { try { call.peerConnection.getReceivers().forEach(r => {
+    if ('jitterBufferTarget' in r) r.jitterBufferTarget = 80;
+    if ('playoutDelayHint' in r) r.playoutDelayHint = 0.05;
+  }); } catch (_) {} });
+}
+function audioLive() {
+  const s = remoteAudio.srcObject;
+  return !!s && !remoteAudio.paused && s.getAudioTracks().some(t => t.readyState === 'live' && !t.muted);
+}
+function callGuest(id, stream) {
+  if (!S.peer || !stream) return;
+  try {
+    const old = S.calls.get(id); if (old) old.close();
+    S.calls.set(id, S.peer.call(id, stream));
+  } catch (_) {}
+}
+function playRemote() {
+  remoteAudio.play().then(() => $('unlock').classList.add('hidden'))
+    .catch(() => $('unlock').classList.remove('hidden'));
+}
+function unlockAudio() {
+  remoteAudio.play().then(() => { $('unlock').classList.add('hidden'); toast('Live audio is on', 'success'); })
+    .catch(() => toast('Tap again to allow audio'));
+}
+
+/* ===================== ROOM UI ===================== */
+function enterRoom() {
+  $('lobby').classList.add('hidden');
+  $('room').classList.remove('hidden');
+  $('r-name').textContent = S.roomName;
+  $('r-pass').textContent = S.roomPass;
+  updateCount(); refreshPermissions(); refreshPlayer();
+}
+
+function leaveParty() {
+  localAudio.pause(); localAudio.removeAttribute('src'); localAudio.load();
+  remoteAudio.pause(); remoteAudio.srcObject = null;
+  if (S.objectUrl) { URL.revokeObjectURL(S.objectUrl); S.objectUrl = null; }
+  if (S.peer) { S.peer.destroy(); S.peer = null; }
+  S.guestConns.clear(); S.calls.clear(); S.inCalls.clear();
+  Object.assign(S, { hostConn: null, relayStream: null, localSource: false, upCall: null, dead: 0,
+    track: { title:'', playedBy:'', dj:'', isPlaying:false, currentTime:0, duration:0 } });
+  $('room').classList.add('hidden');
+  $('lobby').classList.remove('hidden');
+  $('unlock').classList.add('hidden');
+  setBtn($('j-btn'), 'Join and listen live', false);
+  setStatus('Ready');
+}
+
+const canControl = () => S.role === 'host' || S.sharedDj === true;
+
+function updateCount() {
+  if (S.role === 'host') $('r-count').textContent = `${S.guestConns.size + 1} online`;
+}
+
+function toggleShared(on) {
+  S.sharedDj = on;
+  refreshPermissions(); refreshPlayer();
+  if (S.role === 'host') broadcast({ type: 'PERMISSION_UPDATE', sharedDjMode: on });
+  toast(on ? 'Shared DJ mode on. Guests can play songs.' : 'Host-only control on. Guests are locked out.');
+}
+
+function refreshPermissions() {
+  const host = S.role === 'host', ok = canControl();
+  const role = $('r-role');
+  role.textContent = host ? 'Host' : 'Guest';
+  $('host-toggle').classList.toggle('hidden', !host);
+  if (host) $('live-shared').checked = S.sharedDj;
+  const mp = $('mode-pill');
+  mp.className = 'modepill' + (S.sharedDj ? '' : ' lock');
+  mp.textContent = S.sharedDj ? 'Shared DJ mode · everyone can play' : 'Host-only control';
+  const b = $('b-pick');
+  b.disabled = !ok;
+  b.style.opacity = ok ? '' : '.5';
+  $('pick-label').textContent = host ? 'Choose a song from this device' : 'Play a song from your device for everyone';
+  if (!ok) $('pick-label').textContent = 'Host-only control is on';
+  $('locked-note').classList.toggle('hidden', ok);
+}
+
+function refreshPlayer() {
+  const t = S.track, has = !!t.title, ok = canControl();
+  $('t-title').textContent = has ? t.title : 'Pick a song to start';
+  $('t-dj').textContent = has ? (t.playedBy || 'Live DJ') : 'No DJ yet';
+  $('t-sub').textContent = !has ? (ok ? 'Choose an audio file from your device.' : 'Waiting for the host to play a song.')
+    : t.isPlaying ? (S.localSource || audioLive() ? 'Playing live for everyone in the room' : 'Connecting live audio…') : 'Paused';
+  $('art').classList.toggle('live', has && t.isPlaying);
+  $('i-play').classList.toggle('hidden', has && t.isPlaying);
+  $('i-pause').classList.toggle('hidden', !(has && t.isPlaying));
+  ['b-play', 'b-back', 'b-fwd', 'scrub'].forEach(id => { $(id).disabled = !(has && ok); });
+  $('b-play').disabled = !(has ? ok : false);
+  paintProgress();
+}
+
+function paintProgress() {
+  const t = S.track, sc = $('scrub');
+  sc.max = t.duration || 100;
+  sc.value = t.currentTime || 0;
+  sc.style.setProperty('--p', ((t.currentTime || 0) / (t.duration || 100) * 100) + '%');
+  $('t-cur').textContent = fmt(t.currentTime);
+  $('t-tot').textContent = fmt(t.duration);
+}
+
+function copyInvite() {
+  const text = `Join my Dhwani party (by Prajna)\nParty name: ${S.roomName}\nPassword: ${S.roomPass}\n${location.href}`;
+  const done = () => toast('Party name and password copied', 'success');
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (_) { toast(`Party: ${S.roomName} · Password: ${S.roomPass}`); }
+    ta.remove();
+  };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+}
+
+/* ===================== DEVICE FILE → LIVE STREAM ===================== */
+function pickFile() {
+  if (!canControl()) return toast('Host-only control is on', 'error');
+  $('file-input').click();
+}
+
+function onFileChosen(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  if (S.objectUrl) URL.revokeObjectURL(S.objectUrl);
+  remoteAudio.pause(); remoteAudio.srcObject = null;
+  S.relayStream = null;
+
+  S.objectUrl = URL.createObjectURL(file);
+  S.localSource = true;
+  const title = file.name.replace(/\.[^/.]+$/, '');
+  const label = S.role === 'host' ? 'Played by Host' : `Played by ${S.userName || 'Guest'}`;
+
+  localAudio.src = S.objectUrl;
+  localAudio.load();
+  localAudio.onloadedmetadata = () => {
+    S.track = { title, playedBy: label, dj: S.myId, isPlaying: true, currentTime: 0, duration: localAudio.duration || 0 };
+    localAudio.play().then(() => {
+      refreshPlayer();
+      broadcastLocalTrack();
+      toast(`Playing “${title}”`, 'success');
+    }).catch(() => {
+      S.track.isPlaying = false; refreshPlayer(); toast('Tap play to start the song');
+    });
+  };
+  e.target.value = '';
+}
+
+function broadcastLocalTrack() {
+  const stream = captureLocal();
+  if (!stream) toast('This browser cannot share audio live. Try Chrome, Edge or Firefox.', 'error');
+
+  if (S.role === 'host') {
+    broadcast({ type: 'ROOM_SYNC', sharedDjMode: S.sharedDj, track: S.track, listenerCount: S.guestConns.size + 1 });
+    if (stream) S.guestConns.forEach((_, id) => callGuest(id, stream));
+  } else if (S.hostConn && S.hostConn.open) {
+    S.hostConn.send({ type: 'GUEST_TRACK_UPDATE', track: S.track });
+    sendStreamToHost();
+  }
+}
+
+/* ===================== PLAYBACK CONTROLS ===================== */
+function syncPatch(patch) {
+  if (S.role === 'host') broadcast({ type: 'PLAYBACK_PATCH', patch });
+  else if (S.hostConn && S.hostConn.open) S.hostConn.send({ type: 'GUEST_PLAYBACK_SYNC', patch });
+}
+
+// If this device owns the file, remote play/pause/seek commands act on it
+function applyPatchToLocal(p) {
+  if (!S.localSource || !localAudio.src) return;
+  if (typeof p.currentTime === 'number' && Math.abs(localAudio.currentTime - p.currentTime) > 1.2) localAudio.currentTime = p.currentTime;
+  if (p.isPlaying === true && localAudio.paused) localAudio.play().catch(() => {});
+  if (p.isPlaying === false && !localAudio.paused) localAudio.pause();
+}
+
+function togglePlay() {
+  if (!S.track.title) return pickFile();
+  if (!canControl()) return toast('Only the host can control playback right now', 'error');
+  if (S.localSource) {
+    if (localAudio.paused) {
+      localAudio.play().then(() => {
+        S.track.isPlaying = true; refreshPlayer();
+        syncPatch({ isPlaying: true, currentTime: localAudio.currentTime });
+      }).catch(() => toast('Could not start playback', 'error'));
+    } else {
+      localAudio.pause();
+      S.track.isPlaying = false; refreshPlayer();
+      syncPatch({ isPlaying: false, currentTime: localAudio.currentTime });
+    }
+  } else {
+    S.track.isPlaying = !S.track.isPlaying; refreshPlayer();
+    syncPatch({ isPlaying: S.track.isPlaying, currentTime: S.track.currentTime });
+  }
+}
+
+function onSeek(v) {
+  if (!canControl() || !S.track.title) return;
+  const t = parseFloat(v);
+  if (S.localSource && isFinite(localAudio.duration)) localAudio.currentTime = t;
+  S.track.currentTime = t; paintProgress();
+  syncPatch({ currentTime: t });
+}
+
+function skip(d) {
+  if (!canControl() || !S.track.title) return;
+  const cur = S.localSource ? localAudio.currentTime : S.track.currentTime;
+  const next = Math.max(0, Math.min(S.track.duration || 0, cur + d));
+  if (S.localSource) localAudio.currentTime = next;
+  S.track.currentTime = next; refreshPlayer();
+  syncPatch({ currentTime: next });
+}
+
+function setVolume(v) { localAudio.volume = remoteAudio.volume = parseFloat(v); }
+
+localAudio.addEventListener('timeupdate', () => {
+  if (!S.localSource) return;
+  S.track.currentTime = localAudio.currentTime;
+  S.track.duration = localAudio.duration || S.track.duration;
+  paintProgress();
+  // Light drift correction for listeners every few seconds
+  if (S.track.isPlaying && Date.now() - S.lastSync > 5000) {
+    S.lastSync = Date.now();
+    syncPatch({ currentTime: S.track.currentTime });
+  }
+});
+localAudio.addEventListener('ended', () => {
+  S.track.isPlaying = false; S.track.currentTime = 0;
+  refreshPlayer(); syncPatch({ isPlaying: false, currentTime: 0 });
+});
+
+// Listeners (who don't own the file) advance the progress bar locally between syncs
+setInterval(() => {
+  if (S.localSource || !S.track.title || !S.track.isPlaying || !audioLive()) return;
+  S.track.currentTime = Math.min(S.track.duration || Infinity, (S.track.currentTime || 0) + 0.5);
+  paintProgress();
+}, 500);
+
+// Watchdog: repairs missing audio or missing song info without anyone doing anything
+setInterval(() => {
+  if (!S.peer || $('room').classList.contains('hidden')) return;
+  const t = S.track, s = remoteAudio.srcObject;
+  const flowing = !!s && s.getAudioTracks().some(x => x.readyState === 'live' && !x.muted);
+  if (!S.localSource && t.title && t.isPlaying) {
+    $('t-sub').textContent = audioLive() ? 'Playing live for everyone in the room' : 'Connecting live audio…';
+    if (flowing && remoteAudio.paused) { playRemote(); S.dead = 0; }
+    else if (!audioLive() && ++S.dead >= 3) {            // ~6s with no sound: ask for the stream again
+      S.dead = 0;
+      if (S.role === 'guest' && S.hostConn && S.hostConn.open) S.hostConn.send({ type: 'NEED_STREAM' });
+      else if (S.role === 'host') { const dj = S.guestConns.get(t.dj); if (dj && dj.open) dj.send({ type: 'RESEND_STREAM' }); }
+    } else if (audioLive()) S.dead = 0;
+  } else S.dead = 0;
+  // Sound is playing but song info never arrived: ask the host for it
+  if (!t.title && audioLive() && S.role === 'guest' && S.hostConn && S.hostConn.open) S.hostConn.send({ type: 'NEED_SYNC' });
+}, 2000);
+
+refreshPlayer();
+</script>
+</body>
+</html>
